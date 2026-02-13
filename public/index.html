@@ -1,0 +1,1140 @@
+
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Loto</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: 'Segoe UI', Arial, sans-serif; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  h1 { 
+    text-align: center; 
+    color: #667eea;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  
+  /* Home Screen */
+  .home-screen { text-align: center; }
+  .home-screen input {
+    width: 100%;
+    max-width: 300px;
+    padding: 12px;
+    font-size: 16px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 15px;
+  }
+  .home-screen button {
+    padding: 12px 30px;
+    font-size: 16px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-create {
+    background: #667eea;
+    color: white;
+  }
+  .btn-create:hover {
+    background: #5568d3;
+    transform: translateY(-2px);
+  }
+  .btn-join {
+    background: #48bb78;
+    color: white;
+  }
+  .btn-join:hover {
+    background: #38a169;
+    transform: translateY(-2px);
+  }
+  
+  /* Room Screen */
+  .room-info {
+    background: #f7fafc;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+  .room-code {
+    font-size: 2em;
+    font-weight: bold;
+    color: #667eea;
+    text-align: center;
+    letter-spacing: 4px;
+  }
+  .players-list {
+    margin: 20px 0;
+  }
+  .player-item {
+    padding: 10px;
+    background: #edf2f7;
+    margin: 5px 0;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .host-badge {
+    background: #fbbf24;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .btn-kick {
+    background: #e53e3e;
+    color: white;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-kick:hover {
+    background: #c53030;
+  }
+  
+  /* Card Selection */
+  .card-selection {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin: 20px 0;
+  }
+  .loto-card-preview {
+    border: 4px solid #000;
+    border-radius: 4px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: white;
+    position: relative;
+  }
+  .loto-card-preview::before {
+    content: 'Tờ ' attr(data-card-id);
+    position: absolute;
+    top: -12px;
+    left: 10px;
+    background: #000;
+    color: white;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 3px;
+  }
+  .loto-card-preview.color-1 { background: #FFD700; }
+  .loto-card-preview.color-2 { background: #FFB347; }
+  .loto-card-preview.color-3 { background: #FF6B6B; }
+  .loto-card-preview.color-4 { background: #87CEEB; }
+  .loto-card-preview.color-5 { background: #98FB98; }
+  .loto-card-preview.color-6 { background: #DDA0DD; }
+  .loto-card-preview.color-7 { background: #F0E68C; }
+  .loto-card-preview.color-8 { background: #FFB6C1; }
+  .loto-card-preview.color-9 { background: #B0E0E6; }
+  .loto-card-preview.color-10 { background: #FFDAB9; }
+  .loto-card-preview.color-11 { background: #F5DEB3; }
+  .loto-card-preview.color-12 { background: #AFEEEE; }
+  .loto-card-preview.color-13 { background: #FFA07A; }
+  .loto-card-preview.color-14 { background: #FFE4B5; }
+  .loto-card-preview.color-15 { background: #D8BFD8; }
+  .loto-card-preview.color-16 { background: #F5F5DC; }
+  .loto-card-preview.color-17 { background: #FFE4E1; }
+  .loto-card-preview.color-18 { background: #E0FFFF; }
+  .loto-card-preview.color-19 { background: #FAFAD2; }
+  .loto-card-preview.color-20 { background: #FFE4C4; }
+  
+  .loto-card-preview:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+  }
+  .loto-card-preview.selected {
+    border-color: #48bb78;
+    border-width: 5px;
+    box-shadow: 0 0 20px rgba(72, 187, 120, 0.5);
+  }
+  .loto-card-preview.taken {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .loto-grid-preview {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 1px;
+    margin: 5px 0;
+    background: #000;
+    border: 2px solid #000;
+  }
+  .loto-cell-preview {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: bold;
+    background: white;
+  }
+  .loto-cell-preview.filled {
+    color: #000;
+  }
+  .loto-cell-preview.empty {
+    background: rgba(255,255,255,0.3);
+  }
+  
+  /* Loto Card Display */
+  .loto-card {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 2px;
+    max-width: 700px;
+    margin: 20px auto;
+    background: #000;
+    padding: 8px;
+    border-radius: 4px;
+    border: 4px solid #000;
+  }
+  .loto-cell {
+    background: white;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #000;
+  }
+  .loto-cell.empty {
+    background: rgba(255,255,255,0.3);
+  }
+  .loto-cell.filled {
+    cursor: pointer;
+    background: white;
+  }
+  .loto-cell.marked {
+    background: #ff4444;
+    color: white;
+  }
+  .loto-cell:hover.filled:not(.marked) {
+    transform: scale(1.1);
+  }
+  
+  /* Game Screen */
+  .game-controls {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .btn-draw {
+    background: #f59e0b;
+    color: white;
+    padding: 15px 40px;
+    font-size: 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-draw:hover:not(:disabled) {
+    background: #d97706;
+    transform: scale(1.05);
+  }
+  .btn-draw:disabled {
+    background: #cbd5e0;
+    cursor: not-allowed;
+  }
+  
+  .current-ball {
+    font-size: 4em;
+    font-weight: bold;
+    color: #667eea;
+    text-align: center;
+    margin: 20px 0;
+    min-height: 80px;
+  }
+  
+  .drawn-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .ball {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: white;
+    background: #667eea;
+  }
+  
+  .bingo-card {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    max-width: 500px;
+    margin: 20px auto;
+    background: #2d3748;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .card-header {
+    background: #f59e0b;
+    color: white;
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+  }
+  .card-cell {
+    background: white;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  .card-cell.marked {
+    background: #48bb78;
+    color: white;
+  }
+  .card-cell.free {
+    background: #fbbf24;
+    color: white;
+  }
+  .card-cell:hover:not(.free) {
+    transform: scale(1.1);
+  }
+  
+  .winner-banner {
+    background: #48bb78;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    border-radius: 8px;
+    margin: 20px 0;
+    font-size: 1.5em;
+    animation: pulse 1s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  
+  .btn-back {
+    background: #e53e3e;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 20px;
+  }
+  .btn-back:hover {
+    background: #c53030;
+  }
+  
+  .btn-wait {
+    background: #f59e0b;
+    color: white;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: bold;
+    margin: 20px auto;
+    display: block;
+    transition: all 0.3s;
+  }
+  .btn-wait:hover {
+    background: #d97706;
+    transform: scale(1.05);
+  }
+  
+  .btn-kinh {
+    background: #10b981;
+    color: white;
+    padding: 20px 50px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 24px;
+    font-weight: bold;
+    margin: 20px auto;
+    display: block;
+    transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+  }
+  .btn-kinh:hover {
+    background: #059669;
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+  }
+  
+  .wait-notification {
+    background: #f59e0b;
+    color: white;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 10px 0;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    animation: slideIn 0.5s;
+  }
+  
+  @keyframes slideIn {
+    from {
+      transform: translateY(-20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  
+  .fireworks {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+  }
+  
+  .firework {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    animation: explode 1s ease-out forwards;
+  }
+  
+  @keyframes explode {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--tx), var(--ty)) scale(0);
+      opacity: 0;
+    }
+  }
+  
+  .firework-particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px currentColor;
+  }
+</style>
+</head>
+<body>
+<div class="fireworks" id="fireworks"></div>
+<div class="container">
+  <h1>� Game Multiplayer 🎮</h1>
+  
+  <!-- Game Selection Screen -->
+  <div id="gameSelect" class="screen active">
+    <div class="home-screen">
+      <h2 style="text-align: center; margin-bottom: 30px;">Chọn trò chơi</h2>
+      <button class="btn-create" onclick="selectGame('loto')" style="width: 100%; max-width: 300px; margin: 10px auto; display: block; padding: 20px; font-size: 20px;">
+        🎲 Loto
+      </button>
+      <button class="btn-join" onclick="selectGame('tienlen')" style="width: 100%; max-width: 300px; margin: 10px auto; display: block; padding: 20px; font-size: 20px;">
+        🃏 Tiến Lên
+      </button>
+      <button class="btn-create" onclick="selectGame('xidach')" style="width: 100%; max-width: 300px; margin: 10px auto; display: block; padding: 20px; font-size: 20px; background: #e53e3e;">
+        ♠️ Xì Dách
+      </button>
+    </div>
+  </div>
+  
+  <!-- Home Screen -->
+  <div id="home" class="screen">
+    <div class="home-screen">
+      <button class="btn-back" onclick="backToGameSelect()" style="margin-bottom: 20px;">← Quay lại</button>
+      <h2 id="gameTitle" style="text-align: center; margin-bottom: 20px;">🎲 Loto</h2>
+      <input type="text" id="playerName" placeholder="Nhập tên của bạn" />
+      <br>
+      <button class="btn-create" onclick="createRoom()">Tạo phòng mới</button>
+      <button class="btn-join" onclick="showJoinRoom()">Tham gia phòng</button>
+      
+      <div id="joinForm" style="display:none; margin-top: 20px;">
+        <input type="text" id="roomCode" placeholder="Nhập mã phòng (6 ký tự)" maxlength="6" style="text-transform: uppercase;" />
+        <br>
+        <button class="btn-join" onclick="joinRoom()">Vào phòng</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Room Screen -->
+  <div id="room" class="screen">
+    <div class="room-info">
+      <div class="room-code" id="displayRoomCode"></div>
+      <p style="text-align: center; color: #718096; margin-top: 10px;">
+        Chia sẻ mã này với bạn bè để họ tham gia!
+      </p>
+    </div>
+    
+    <!-- Card Selection -->
+    <div id="cardSelectionArea" style="margin: 20px 0;">
+      <h3 style="text-align: center;">Chọn tờ Loto của bạn:</h3>
+      <div class="card-selection" id="cardSelection"></div>
+      <div style="text-align: center;">
+        <button id="confirmCardBtn" class="btn-create" onclick="confirmCard()" style="display:none; margin-top: 10px;">
+          Xác nhận chọn tờ
+        </button>
+      </div>
+    </div>
+    
+    <!-- Number Display in Room -->
+    <div id="roomNumberDisplay" style="display:none; margin: 20px 0;">
+      <div style="text-align: center; background: #f7fafc; padding: 20px; border-radius: 8px;">
+        <div class="current-ball" id="currentBallRoom" style="font-size: 3em; min-height: 60px;">Chờ quay số...</div>
+        <p style="color: #718096;">Còn <span id="bagCountRoom">90</span> số</p>
+      </div>
+      <div class="drawn-numbers" id="drawnNumbersRoom"></div>
+    </div>
+    
+    <div class="players-list">
+      <h3>Người chơi trong phòng:</h3>
+      <div id="playersList"></div>
+    </div>
+    
+    <div style="text-align: center;">
+      <button id="startBtn" class="btn-create" onclick="startGame()" style="display:none;">
+        Bắt đầu game
+      </button>
+      <button class="btn-back" onclick="leaveRoom()">Rời phòng</button>
+    </div>
+  </div>
+  
+  <!-- Game Screen -->
+  <div id="game" class="screen">
+    <div id="winnerBanner" style="display:none;"></div>
+    
+    <div id="waitNotifications"></div>
+    
+    <div class="game-controls">
+      <button id="drawBtn" class="btn-draw" onclick="drawNumber()">Quay số</button>
+      <div class="current-ball" id="currentBall"></div>
+      <p style="color: #718096;">Còn <span id="bagCount">90</span> số</p>
+    </div>
+    
+    <button id="waitBtn" class="btn-wait" onclick="callWait()" style="display:none;">⏸️ ĐỢI</button>
+    
+    <button id="kinhBtn" class="btn-kinh" onclick="callKinh()" style="display:none;">🎉 KINH!</button>
+    
+    <div class="drawn-numbers" id="drawnNumbers"></div>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <h3>Tờ Loto của bạn:</h3>
+      <div class="loto-card" id="lotoCard"></div>
+    </div>
+    
+    <div style="text-align: center;">
+      <button id="replayBtn" class="btn-create" onclick="replayGame()" style="display:none; margin-right: 10px;">
+        Chơi lại
+      </button>
+      <button class="btn-back" onclick="leaveRoom()">Rời phòng</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let myCard = null;
+  let myMarks = new Set();
+  let drawnNumbers = []; // Track all drawn numbers
+  let currentRoom = null;
+  let myId = null;
+  let isHost = false;
+  let availableCards = [];
+  let selectedCardId = null;
+  let myName = '';
+  let currentGame = 'loto'; // 'loto' or 'tienlen'
+  
+  socket.on('connect', () => {
+    console.log('Connected to server');
+    myId = socket.id;
+  });
+  
+  function selectGame(game) {
+    currentGame = game;
+    if (game === 'loto') {
+      document.getElementById('gameTitle').textContent = '🎲 Loto';
+    } else if (game === 'tienlen') {
+      document.getElementById('gameTitle').textContent = '🃏 Tiến Lên';
+    } else if (game === 'xidach') {
+      document.getElementById('gameTitle').textContent = '♠️ Xì Dách';
+    }
+    showScreen('home');
+  }
+  
+  function backToGameSelect() {
+    showScreen('gameSelect');
+  }
+  
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+  
+  function createRoom() {
+    const name = document.getElementById('playerName').value.trim();
+    if (!name) return alert('Vui lòng nhập tên!');
+    
+    myName = name;
+    
+    // Check if Tiến Lên game
+    if (currentGame === 'tienlen') {
+      console.log('[CLIENT] Tạo phòng Tiến Lên cho:', name);
+      socket.emit('tienlen:create', { name }, (res) => {
+        console.log('[CLIENT] Nhận response từ server:', res);
+        if (!res.ok) return alert(res.error || 'Không thể tạo phòng');
+        console.log('[CLIENT] Redirect đến tienlen.html với room:', res.roomCode);
+        window.location.href = `/tienlen.html?room=${res.roomCode}&name=${encodeURIComponent(name)}`;
+      });
+      return;
+    }
+    
+    // Check if Xì Dách game
+    if (currentGame === 'xidach') {
+      socket.emit('xidach:create', { name }, (res) => {
+        if (!res.ok) return alert(res.error || 'Không thể tạo phòng');
+        window.location.href = `/xidach.html?room=${res.roomCode}&name=${encodeURIComponent(name)}`;
+      });
+      return;
+    }
+    
+    // Loto game
+    socket.emit('room:create', { name }, (res) => {
+      if (res.error) return alert(res.error);
+      currentRoom = res.roomCode;
+      isHost = true;
+      availableCards = res.availableCards;
+      document.getElementById('displayRoomCode').textContent = res.roomCode;
+      displayCardSelection();
+      showScreen('room');
+    });
+  }
+  
+  function showJoinRoom() {
+    document.getElementById('joinForm').style.display = 'block';
+  }
+  
+  function joinRoom() {
+    const name = document.getElementById('playerName').value.trim();
+    const code = document.getElementById('roomCode').value.trim().toUpperCase();
+    if (!name || !code) return alert('Vui lòng nhập đầy đủ thông tin!');
+    
+    myName = name;
+    
+    // Check if Tiến Lên game
+    if (currentGame === 'tienlen') {
+      window.location.href = `/tienlen.html?room=${code}&name=${encodeURIComponent(name)}`;
+      return;
+    }
+    
+    // Check if Xì Dách game
+    if (currentGame === 'xidach') {
+      window.location.href = `/xidach.html?room=${code}&name=${encodeURIComponent(name)}`;
+      return;
+    }
+    
+    // Loto game
+    socket.emit('room:join', { roomCode: code, name }, (res) => {
+      if (res.error) return alert(res.error);
+      currentRoom = code;
+      isHost = false;
+      availableCards = res.availableCards;
+      document.getElementById('displayRoomCode').textContent = code;
+      displayCardSelection();
+      showScreen('room');
+    });
+  }
+  
+  function displayCardSelection() {
+    const container = document.getElementById('cardSelection');
+    container.innerHTML = '';
+    
+    availableCards.forEach(card => {
+      const cardDiv = document.createElement('div');
+      cardDiv.className = `loto-card-preview color-${card.id}`;
+      cardDiv.onclick = () => selectCard(card.id);
+      cardDiv.dataset.cardId = card.id;
+      
+      cardDiv.innerHTML = `
+        <div class="loto-grid-preview">
+          ${card.grid.flat().map(num => `
+            <div class="loto-cell-preview ${num === 0 ? 'empty' : 'filled'}">
+              ${num || ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+      
+      container.appendChild(cardDiv);
+    });
+  }
+  
+  function selectCard(cardId) {
+    selectedCardId = cardId;
+    document.querySelectorAll('.loto-card-preview').forEach(el => {
+      el.classList.remove('selected');
+      if (parseInt(el.dataset.cardId) === cardId) {
+        el.classList.add('selected');
+      }
+    });
+    document.getElementById('confirmCardBtn').style.display = 'inline-block';
+  }
+  
+  function confirmCard() {
+    if (!selectedCardId) return alert('Vui lòng chọn một tờ!');
+    
+    socket.emit('room:selectCard', { roomCode: currentRoom, name: myName, cardId: selectedCardId }, (res) => {
+      if (res.error) return alert(res.error);
+      myCard = res.card;
+      document.getElementById('cardSelectionArea').style.display = 'none';
+      if (isHost) {
+        document.getElementById('startBtn').style.display = 'inline-block';
+      }
+      alert('Đã chọn tờ thành công!');
+    });
+  }
+  
+  function startGame() {
+    if (!isHost) return;
+    socket.emit('game:start', { roomCode: currentRoom }, (res) => {
+      if (res.error) return alert(res.error);
+    });
+  }
+  
+  function drawNumber() {
+    if (!isHost) return;
+    socket.emit('game:draw', { roomCode: currentRoom });
+  }
+  
+  function leaveRoom() {
+    if (currentRoom) {
+      socket.emit('room:leave', { roomCode: currentRoom });
+    }
+    currentRoom = null;
+    myCard = null;
+    myMarks.clear();
+    isHost = false;
+    selectedCardId = null;
+    document.getElementById('playerName').value = '';
+    document.getElementById('roomCode').value = '';
+    document.getElementById('joinForm').style.display = 'none';
+    document.getElementById('cardSelectionArea').style.display = 'block';
+    showScreen('home');
+  }
+  
+  function kickPlayer(playerId, playerName) {
+    if (!isHost) return;
+    if (confirm(`Kick ${playerName} khỏi phòng?`)) {
+      socket.emit('room:kick', { roomCode: currentRoom, targetId: playerId });
+    }
+  }
+  
+  socket.on('room:kicked', () => {
+    alert('Bạn đã bị kick khỏi phòng!');
+    currentRoom = null;
+    myCard = null;
+    myMarks.clear();
+    isHost = false;
+    selectedCardId = null;
+    showScreen('home');
+  });
+  
+  function checkFor4OutOf5() {
+    if (!myCard) return false;
+    
+    // Check each row (9 rows)
+    for (let row of myCard) {
+      let totalInRow = 0;
+      let markedInRow = 0;
+      
+      for (let num of row) {
+        if (num !== 0) {
+          totalInRow++;
+          if (myMarks.has(num)) {
+            markedInRow++;
+          }
+        }
+      }
+      
+      // Each row has 5 numbers, check if 4 are marked
+      if (totalInRow === 5 && markedInRow === 4) {
+        return true;
+      }
+    }
+    return false;
+  }
+  
+  function checkForFullRow() {
+    if (!myCard) return false;
+    
+    // Check each row (9 rows)
+    for (let row of myCard) {
+      let totalInRow = 0;
+      let markedInRow = 0;
+      
+      for (let num of row) {
+        if (num !== 0) {
+          totalInRow++;
+          if (myMarks.has(num)) {
+            markedInRow++;
+          }
+        }
+      }
+      
+      // Each row has 5 numbers, check if all 5 are marked
+      if (totalInRow === 5 && markedInRow === 5) {
+        return true;
+      }
+    }
+    return false;
+  }
+  
+  function callWait() {
+    console.log('Sending wait signal to room:', currentRoom);
+    socket.emit('game:wait', { roomCode: currentRoom });
+    document.getElementById('waitBtn').style.display = 'none';
+  }
+  
+  function callKinh() {
+    console.log('Calling Kinh for room:', currentRoom);
+    socket.emit('game:kinh', { roomCode: currentRoom }, (response) => {
+      console.log('Kinh response:', response);
+      if (response && response.error) {
+        alert(response.error);
+      }
+    });
+  }
+  
+  function createFireworks() {
+    const container = document.getElementById('fireworks');
+    container.style.display = 'block';
+    container.innerHTML = '';
+    
+    const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500'];
+    
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => {
+        const x = Math.random() * window.innerWidth;
+        const y = Math.random() * (window.innerHeight * 0.5);
+        
+        for (let j = 0; j < 30; j++) {
+          const particle = document.createElement('div');
+          particle.className = 'firework-particle';
+          particle.style.left = x + 'px';
+          particle.style.top = y + 'px';
+          particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+          
+          const angle = (Math.PI * 2 * j) / 30;
+          const velocity = 100 + Math.random() * 100;
+          const tx = Math.cos(angle) * velocity;
+          const ty = Math.sin(angle) * velocity;
+          
+          particle.style.setProperty('--tx', tx + 'px');
+          particle.style.setProperty('--ty', ty + 'px');
+          particle.style.animation = 'explode 1s ease-out forwards';
+          
+          container.appendChild(particle);
+          
+          setTimeout(() => particle.remove(), 1000);
+        }
+      }, i * 300);
+    }
+    
+    setTimeout(() => {
+      container.style.display = 'none';
+      container.innerHTML = '';
+    }, 3500);
+  }
+  
+  function renderCard() {
+    if (!myCard) return;
+    const cardEl = document.getElementById('lotoCard');
+    cardEl.innerHTML = '';
+    
+    // Add background color based on selected card
+    const colors = ['', '#FFD700', '#FFB347', '#FF6B6B', '#87CEEB', '#98FB98', 
+                    '#DDA0DD', '#F0E68C', '#FFB6C1', '#B0E0E6', '#FFDAB9',
+                    '#F5DEB3', '#AFEEEE', '#FFA07A', '#FFE4B5', '#D8BFD8',
+                    '#F5F5DC', '#FFE4E1', '#E0FFFF', '#FAFAD2', '#FFE4C4'];
+    if (selectedCardId && selectedCardId <= 20) {
+      cardEl.style.background = colors[selectedCardId];
+    }
+    
+    for (let row of myCard) {
+      for (let num of row) {
+        const cell = document.createElement('div');
+        cell.className = 'loto-cell';
+        if (num === 0) {
+          cell.classList.add('empty');
+        } else {
+          cell.textContent = num;
+          cell.classList.add('filled');
+          if (myMarks.has(num)) {
+            cell.classList.add('marked');
+          }
+          // Add click handler - only allow marking if number was drawn
+          cell.onclick = () => {
+            // Check if this number has been drawn
+            if (!drawnNumbers.includes(num)) {
+              const notifArea = document.getElementById('waitNotifications');
+              const notif = document.createElement('div');
+              notif.className = 'wait-notification';
+              notif.style.background = '#e53e3e';
+              notif.textContent = '❌ Chọn nhầm rồi! Tính ăn gian hẻ';
+              notifArea.appendChild(notif);
+              setTimeout(() => notif.remove(), 2000);
+              return;
+            }
+            
+            if (myMarks.has(num)) {
+              myMarks.delete(num);
+            } else {
+              myMarks.add(num);
+            }
+            
+            // Sync with server
+            socket.emit('game:mark', { roomCode: currentRoom, number: num });
+            
+            renderCard();
+          };
+        }
+        cardEl.appendChild(cell);
+      }
+    }
+    
+    // Check if player has 4/5 in any row
+    const waitBtn = document.getElementById('waitBtn');
+    if (checkFor4OutOf5()) {
+      waitBtn.style.display = 'block';
+    } else {
+      waitBtn.style.display = 'none';
+    }
+    
+    // Check if player has full row (5/5) - show Kinh button
+    const kinhBtn = document.getElementById('kinhBtn');
+    if (checkForFullRow()) {
+      kinhBtn.style.display = 'block';
+      waitBtn.style.display = 'none'; // Hide wait button when can call Kinh
+    } else {
+      kinhBtn.style.display = 'none';
+    }
+  }
+  
+  socket.on('room:update', (data) => {
+    const list = document.getElementById('playersList');
+    list.innerHTML = '';
+    data.players.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'player-item';
+      
+      let content = `<span>${p.name}</span>`;
+      
+      if (p.id === data.hostId) {
+        content += '<span class="host-badge">HOST</span>';
+      } else if (isHost && p.id !== socket.id) {
+        content += `<button class="btn-kick" onclick="kickPlayer('${p.id}', '${p.name}')">Kick</button>`;
+      }
+      
+      div.innerHTML = content;
+      list.appendChild(div);
+    });
+    
+    // Show/hide number display in room if game started
+    if (data.started) {
+      document.getElementById('roomNumberDisplay').style.display = 'block';
+      document.getElementById('startBtn').style.display = 'none';
+      document.getElementById('cardSelectionArea').style.display = 'none';
+    }
+  });
+  
+  socket.on('game:started', (data) => {
+    myCard = data.card;
+    myMarks.clear();
+    drawnNumbers = []; // Reset drawn numbers
+    document.getElementById('waitBtn').style.display = 'none';
+    document.getElementById('kinhBtn').style.display = 'none';
+    document.getElementById('waitNotifications').innerHTML = '';
+    renderCard();
+    showScreen('game');
+    
+    document.getElementById('drawBtn').style.display = isHost ? 'inline-block' : 'none';
+    document.getElementById('currentBall').textContent = 'Chờ quay số...';
+    document.getElementById('drawnNumbers').innerHTML = '';
+    document.getElementById('winnerBanner').style.display = 'none';
+    
+    // Also update room screen display
+    document.getElementById('currentBallRoom').textContent = 'Chờ quay số...';
+    document.getElementById('drawnNumbersRoom').innerHTML = '';
+    document.getElementById('roomNumberDisplay').style.display = 'block';
+  });
+  
+  socket.on('game:drawn', (data) => {
+    // Add to drawn numbers list
+    drawnNumbers.push(data.number);
+    
+    // Update game screen
+    document.getElementById('currentBall').textContent = data.number;
+    document.getElementById('bagCount').textContent = data.bagCount;
+    
+    const drawnEl = document.getElementById('drawnNumbers');
+    const ball = document.createElement('div');
+    ball.className = 'ball';
+    ball.textContent = data.number;
+    drawnEl.appendChild(ball);
+    
+    // Update room screen
+    document.getElementById('currentBallRoom').textContent = data.number;
+    document.getElementById('bagCountRoom').textContent = data.bagCount;
+    
+    const drawnElRoom = document.getElementById('drawnNumbersRoom');
+    const ballRoom = document.createElement('div');
+    ballRoom.className = 'ball';
+    ballRoom.textContent = data.number;
+    drawnElRoom.appendChild(ballRoom);
+  });
+  
+  socket.on('game:winner', (data) => {
+    console.log('Received game:winner event:', data);
+    createFireworks();
+    const banner = document.getElementById('winnerBanner');
+    banner.textContent = `🎉 ${data.name} đã thắng! 🎉`;
+    banner.style.display = 'block';
+    document.getElementById('drawBtn').style.display = 'none'; // Hide draw button completely
+    document.getElementById('waitBtn').style.display = 'none';
+    document.getElementById('kinhBtn').style.display = 'none';
+    document.getElementById('replayBtn').style.display = 'inline-block';
+    console.log('Draw button hidden, replay button shown');
+  });
+  
+  socket.on('game:wait', (data) => {
+    console.log('Received wait notification from:', data.name);
+    const notifArea = document.getElementById('waitNotifications');
+    console.log('Notification area:', notifArea);
+    
+    const notif = document.createElement('div');
+    notif.className = 'wait-notification';
+    notif.textContent = `⏸️ ${data.name} đã gọi ĐỢI! (còn 1 số nữa là THẮNG)`;
+    notifArea.appendChild(notif);
+    console.log('Notification added:', notif);
+    
+    // Auto remove notification after 5 seconds
+    setTimeout(() => {
+      console.log('Removing notification after 5 seconds');
+      notif.remove();
+    }, 5000);
+  });  
+  socket.on('game:kinh-called', (data) => {
+    const notifArea = document.getElementById('waitNotifications');
+    const notif = document.createElement('div');
+    notif.className = 'wait-notification';
+    notif.style.background = '#10b981';
+    notif.textContent = `🎉 ${data.name} đã gọi KINH!`;
+    notifArea.appendChild(notif);
+    
+    // Auto remove notification after 3 seconds
+    setTimeout(() => {
+      notif.remove();
+    }, 3000);
+  });  
+  function replayGame() {
+    if (!isHost) {
+      alert('Chỉ host mới có thể reset game!');
+      return;
+    }
+    
+    // Call server to reset game
+    socket.emit('game:reset', { roomCode: currentRoom }, (res) => {
+      if (res.error) return alert(res.error);
+      
+      // Update available cards
+      availableCards = res.availableCards;
+      
+      // Reset local state
+      document.getElementById('cardSelectionArea').style.display = 'block';
+      document.getElementById('roomNumberDisplay').style.display = 'none';
+      document.getElementById('winnerBanner').style.display = 'none';
+      document.getElementById('replayBtn').style.display = 'none';
+      document.getElementById('drawBtn').style.display = 'none'; // Hide until game starts
+      document.getElementById('waitBtn').style.display = 'none';
+      document.getElementById('kinhBtn').style.display = 'none';
+      document.getElementById('waitNotifications').innerHTML = '';
+      selectedCardId = null;
+      myCard = null;
+      myMarks.clear();
+      drawnNumbers = []; // Reset drawn numbers
+      
+      // Redisplay card selection
+      displayCardSelection();
+      showScreen('room');
+    });
+  }
+  
+  socket.on('game:reset', (data) => {
+    // Update available cards for all players
+    availableCards = data.availableCards;
+    
+    // Reset local state
+    document.getElementById('cardSelectionArea').style.display = 'block';
+    document.getElementById('roomNumberDisplay').style.display = 'none';
+    document.getElementById('winnerBanner').style.display = 'none';
+    document.getElementById('replayBtn').style.display = 'none';
+    document.getElementById('drawBtn').style.display = 'none';
+    document.getElementById('waitBtn').style.display = 'none';
+    document.getElementById('kinhBtn').style.display = 'none';
+    document.getElementById('waitNotifications').innerHTML = '';
+    selectedCardId = null;
+    myCard = null;
+    myMarks.clear();
+    
+    // Redisplay card selection
+    displayCardSelection();
+    showScreen('room');
+  });
+  socket.on('room:playerLeft', (data) => {
+    console.log(`${data.name} đã rời phòng`);
+  });
+</script>
+</body>
+</html>

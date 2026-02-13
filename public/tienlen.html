@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tiến Lên Multiplayer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: 'Segoe UI', Arial, sans-serif; 
+    background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { 
+    max-width: 1400px; 
+    margin: 0 auto; 
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  h1 { 
+    text-align: center; 
+    color: #2e7d32;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+  }
+  
+  .screen { display: none; }
+  .screen.active { display: block; }
+  
+  /* Game Table */
+  .game-table {
+    background: #1b5e20;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    max-width: 800px;
+    margin: 20px auto;
+    position: relative;
+    padding: 40px;
+  }
+  
+  .center-pile {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 200px;
+    min-height: 140px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 12px;
+    border: 2px dashed rgba(255,255,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  /* Player Positions */
+  .player-area {
+    position: absolute;
+  }
+  .player-area.bottom { bottom: 10px; left: 50%; transform: translateX(-50%); }
+  .player-area.top { top: 10px; left: 50%; transform: translateX(-50%); }
+  .player-area.left { left: 10px; top: 50%; transform: translateY(-50%); }
+  .player-area.right { right: 10px; top: 50%; transform: translateY(-50%); }
+  
+  .player-info {
+    text-align: center;
+    color: white;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  
+  /* Cards */
+  .card {
+    width: 60px;
+    height: 84px;
+    background: white;
+    border-radius: 6px;
+    border: 2px solid #333;
+    display: inline-block;
+    margin: 0 -15px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+    padding: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+  }
+  .card:hover {
+    transform: translateY(-10px);
+    z-index: 10;
+  }
+  .card.selected {
+    transform: translateY(-20px);
+    background: #ffeb3b;
+  }
+  .card.red { color: #d32f2f; }
+  .card.black { color: #212121; }
+  
+  .my-hand {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  
+  .controls {
+    text-align: center;
+    margin: 20px 0;
+  }
+  
+  button {
+    padding: 12px 30px;
+    font-size: 16px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-play {
+    background: #4caf50;
+    color: white;
+  }
+  .btn-play:hover {
+    background: #45a049;
+  }
+  .btn-pass {
+    background: #ff9800;
+    color: white;
+  }
+  .btn-pass:hover {
+    background: #fb8c00;
+  }
+  .btn-back {
+    background: #e53e3e;
+    color: white;
+  }
+  .btn-back:hover {
+    background: #c53030;
+  }
+  
+  .game-info {
+    background: #f5f5f5;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 20px 0;
+  }
+  
+  .room-code {
+    font-size: 2em;
+    font-weight: bold;
+    color: #2e7d32;
+    text-align: center;
+    letter-spacing: 4px;
+  }
+  
+  .players-list {
+    margin: 20px 0;
+  }
+  .player-item {
+    padding: 10px;
+    background: #edf2f7;
+    margin: 5px 0;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🃏 Tiến Lên 🃏</h1>
+  
+  <!-- Waiting Room -->
+  <div id="room" class="screen active">
+    <div class="room-code" id="displayRoomCode">Đang tải...</div>
+    <p style="text-align: center; color: #718096; margin: 10px 0;">
+      Chia sẻ mã này với bạn bè để họ tham gia!
+    </p>
+    
+    <div class="players-list">
+      <h3>Người chơi trong phòng (2-4 người):</h3>
+      <div id="playersList"></div>
+    </div>
+    
+    <div style="text-align: center; margin: 20px 0;">
+      <button id="startBtn" class="btn-play" onclick="startGame()" style="display:none;">
+        Bắt đầu game
+      </button>
+      <button class="btn-back" onclick="leaveRoom()">Rời phòng</button>
+    </div>
+  </div>
+  
+  <!-- Game Screen -->
+  <div id="game" class="screen">
+    <div class="game-info">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <strong>Lượt:</strong> <span id="currentTurn">Đợi bắt đầu...</span>
+        </div>
+        <div>
+          <strong>Số lá trên bàn:</strong> <span id="pileCount">0</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="game-table">
+      <!-- Other Players -->
+      <div class="player-area top">
+        <div class="player-info" id="player2Name">Player 2 (13 lá)</div>
+      </div>
+      <div class="player-area left">
+        <div class="player-info" id="player3Name">Player 3 (13 lá)</div>
+      </div>
+      <div class="player-area right">
+        <div class="player-info" id="player4Name">Player 4 (13 lá)</div>
+      </div>
+      
+      <!-- Center Pile -->
+      <div class="center-pile" id="centerPile">
+        <div id="lastPlay" style="text-align: center; color: white;">
+          Chờ người chơi đầu tiên đánh bài...
+        </div>
+      </div>
+    </div>
+    
+    <!-- My Hand -->
+    <div class="my-hand" id="myHand"></div>
+    
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn-play" onclick="playCards()">Đánh bài</button>
+      <button class="btn-pass" onclick="passTurn()">Bỏ lượt</button>
+      <button class="btn-back" onclick="leaveRoom()">Rời phòng</button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  let currentRoom = null;
+  let myHand = [];
+  let selectedCards = [];
+  let isHost = false;
+  let players = [];
+  let myPosition = 0;
+  
+  // Parse room code from URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const roomCode = urlParams.get('room');
+  const playerName = urlParams.get('name') || 'Player';
+  
+  console.log('[TIENLEN] URL params - Room:', roomCode, 'Name:', playerName);
+  
+  if (roomCode) {
+    joinRoom(roomCode, playerName);
+  } else {
+    console.log('[TIENLEN] Không có room code, redirect về home');
+    window.location.href = '/';
+  }
+  
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+  
+  function joinRoom(code, name) {
+    console.log('[TIENLEN] Bắt đầu join room:', code, 'với tên:', name);
+    socket.emit('tienlen:join', { roomCode: code, name: name }, (response) => {
+      console.log('[TIENLEN] Nhận response từ server:', response);
+      if (response.ok) {
+        currentRoom = code;
+        isHost = response.isHost;
+        console.log('[TIENLEN] isHost:', isHost);
+        document.getElementById('displayRoomCode').textContent = code;
+        updatePlayersList(response.players);
+        
+        if (isHost) {
+          console.log('[TIENLEN] Hiển thị nút Bắt đầu game');
+          document.getElementById('startBtn').style.display = 'inline-block';
+        } else {
+          console.log('[TIENLEN] Ẩn nút Bắt đầu game (không phải host)');
+          document.getElementById('startBtn').style.display = 'none';
+        }
+      } else {
+        alert(response.error || 'Không thể vào phòng');
+        window.location.href = '/';
+      }
+    });
+  }
+  
+  function updatePlayersList(playerList) {
+    players = playerList;
+    const list = document.getElementById('playersList');
+    list.innerHTML = '';
+    
+    playerList.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'player-item';
+      div.innerHTML = `
+        <span>Vị trí ${idx + 1}: ${p.name}</span>
+        ${p.isHost ? '<span style="background:#fbbf24;color:white;padding:4px 8px;border-radius:4px;font-size:12px;">HOST</span>' : ''}
+      `;
+      list.appendChild(div);
+    });
+    
+    // Need 2-4 players to start
+    if (isHost) {
+      const canStart = playerList.length >= 2 && playerList.length <= 4;
+      document.getElementById('startBtn').disabled = !canStart;
+      console.log(`[TIENLEN] Số người: ${playerList.length}, Có thể bắt đầu: ${canStart}`);
+    }
+  }
+  
+  function startGame() {
+    if (!isHost) return;
+    console.log('[TIENLEN] Bắt đầu game...');
+    socket.emit('tienlen:start', { roomCode: currentRoom }, (response) => {
+      console.log('[TIENLEN] Start response:', response);
+      if (response && !response.ok) {
+        alert(response.error || 'Không thể bắt đầu game');
+      }
+    });
+  }
+  
+  function renderMyHand() {
+    const handEl = document.getElementById('myHand');
+    handEl.innerHTML = '';
+    
+    // Sort cards
+    myHand.sort((a, b) => {
+      const valueOrder = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+      return valueOrder.indexOf(a.value) - valueOrder.indexOf(b.value);
+    });
+    
+    myHand.forEach((card, idx) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = `card ${card.suit === '♥' || card.suit === '♦' ? 'red' : 'black'}`;
+      if (selectedCards.includes(idx)) {
+        cardEl.classList.add('selected');
+      }
+      cardEl.textContent = card.value + card.suit;
+      cardEl.onclick = () => toggleCardSelection(idx);
+      handEl.appendChild(cardEl);
+    });
+  }
+  
+  function toggleCardSelection(idx) {
+    const pos = selectedCards.indexOf(idx);
+    if (pos > -1) {
+      selectedCards.splice(pos, 1);
+    } else {
+      selectedCards.push(idx);
+    }
+    renderMyHand();
+  }
+  
+  function playCards() {
+    if (selectedCards.length === 0) {
+      alert('Hãy chọn ít nhất một lá bài!');
+      return;
+    }
+    
+    const cardsToPlay = selectedCards.map(idx => myHand[idx]);
+    socket.emit('tienlen:play', { roomCode: currentRoom, cards: cardsToPlay }, (response) => {
+      if (response.ok) {
+        // Remove played cards
+        selectedCards.sort((a, b) => b - a);
+        selectedCards.forEach(idx => myHand.splice(idx, 1));
+        selectedCards = [];
+        renderMyHand();
+      } else {
+        alert(response.error || 'Không thể đánh bài này!');
+      }
+    });
+  }
+  
+  function passTurn() {
+    socket.emit('tienlen:pass', { roomCode: currentRoom });
+  }
+  
+  function leaveRoom() {
+    window.location.href = '/';
+  }
+  
+  // Socket events
+  socket.on('tienlen:playerJoined', (data) => {
+    updatePlayersList(data.players);
+  });
+  
+  socket.on('tienlen:gameStarted', (data) => {
+    myHand = data.hand;
+    myPosition = data.position;
+    renderMyHand();
+    showScreen('game');
+    
+    // Update other players' names
+    data.players.forEach((p, idx) => {
+      if (idx !== myPosition) {
+        const displayIdx = (idx - myPosition + 4) % 4;
+        const playerEl = document.getElementById(`player${displayIdx + 1}Name`);
+        if (playerEl) {
+          playerEl.textContent = `${p.name} (13 lá)`;
+        }
+      }
+    });
+  });
+  
+  socket.on('tienlen:turnChanged', (data) => {
+    document.getElementById('currentTurn').textContent = data.playerName;
+  });
+  
+  socket.on('tienlen:cardsPlayed', (data) => {
+    const lastPlayEl = document.getElementById('lastPlay');
+    const cardsText = data.cards.map(c => c.value + c.suit).join(' ');
+    lastPlayEl.innerHTML = `<div style="color:white;font-size:20px;">${data.playerName}<br/>${cardsText}</div>`;
+    document.getElementById('pileCount').textContent = data.cards.length;
+  });
+  
+  socket.on('tienlen:playerPassed', (data) => {
+    const lastPlayEl = document.getElementById('lastPlay');
+    lastPlayEl.innerHTML += `<div style="color:#fbbf24;font-size:16px;margin-top:10px;">${data.playerName} bỏ lượt</div>`;
+  });
+  
+  socket.on('tienlen:newRound', (data) => {
+    const lastPlayEl = document.getElementById('lastPlay');
+    lastPlayEl.innerHTML = `<div style="color:#22c55e;font-size:22px;font-weight:bold;">${data.message}</div>`;
+  });
+  
+  socket.on('tienlen:gameOver', (data) => {
+    // Show winner message
+    const gameDiv = document.getElementById('game');
+    const winnerDiv = document.createElement('div');
+    winnerDiv.id = 'winnerPopup';
+    winnerDiv.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:40px;border-radius:10px;box-shadow:0 0 20px rgba(0,0,0,0.5);text-align:center;z-index:1000;';
+    winnerDiv.innerHTML = `
+      <h2 style="color:#22c55e;margin-bottom:20px;">🎉 ${data.winner} đã thắng! 🎉</h2>
+      ${isHost ? '<button class="btn-play" onclick="restartGame()" style="margin:10px;">Chơi lại</button>' : '<p>Chờ host bắt đầu lại...</p>'}
+      <button class="btn-back" onclick="window.location.href='/'" style="margin:10px;">Về trang chủ</button>
+    `;
+    document.body.appendChild(winnerDiv);
+  });
+  
+  function restartGame() {
+    console.log('[TIENLEN] restartGame called, isHost:', isHost, 'currentRoom:', currentRoom);
+    if (!isHost) return;
+    socket.emit('tienlen:restart', { roomCode: currentRoom }, (response) => {
+      console.log('[TIENLEN] Restart response:', response);
+      if (response && !response.ok) {
+        alert(response.error || 'Không thể bắt đầu lại');
+      }
+    });
+  }
+  
+  socket.on('tienlen:restarted', (data) => {
+    console.log('[TIENLEN] Nhận event restarted:', data);
+    // Remove winner message
+    const winnerDiv = document.getElementById('winnerPopup');
+    if (winnerDiv) {
+      console.log('[TIENLEN] Xóa winner popup');
+      winnerDiv.remove();
+    }
+    
+    // Update hand and UI
+    myHand = data.hand;
+    selectedCards = [];
+    renderMyHand();
+    document.getElementById('lastPlay').innerHTML = 'Chờ người chơi đầu tiên đánh bài...';
+    console.log('[TIENLEN] UI đã được reset, số bài:', myHand.length);
+  });
+</script>
+</body>
+</html>

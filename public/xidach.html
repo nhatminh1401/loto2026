@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xì Dách</title>
+  <script src="/socket.io/socket.io.js"></script>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 {
+    text-align: center;
+    color: white;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .screen {
+    display: none;
+  }
+  .screen.active {
+    display: block;
+  }
+  
+  /* Room styles */
+  .room-code {
+    font-size: 2em;
+    font-weight: bold;
+    color: #fbbf24;
+    text-align: center;
+    letter-spacing: 4px;
+    margin: 20px 0;
+  }
+  .players-list {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+  }
+  .player-item {
+    padding: 15px;
+    background: #edf2f7;
+    margin: 10px 0;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  /* Game table */
+  .game-table {
+    background: #0d5e1f;
+    border-radius: 20px;
+    padding: 30px;
+    margin: 20px 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  
+  .dealer-area, .player-area {
+    margin: 30px 0;
+  }
+  
+  .area-title {
+    color: white;
+    font-size: 1.5em;
+    margin-bottom: 15px;
+    text-align: center;
+  }
+  
+  .cards-container {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    min-height: 140px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .card {
+    width: 80px;
+    height: 112px;
+    background: white;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    font-weight: bold;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    transition: transform 0.3s;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+  }
+  .card.red {
+    color: #d32f2f;
+  }
+  .card.black {
+    color: #212121;
+  }
+  .card.back {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+  
+  .score {
+    color: #fbbf24;
+    font-size: 1.8em;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 10px;
+  }
+  
+  .controls {
+    text-align: center;
+    margin: 30px 0;
+  }
+  
+  button {
+    padding: 15px 35px;
+    font-size: 18px;
+    margin: 5px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-weight: bold;
+  }
+  .btn-hit {
+    background: #4caf50;
+    color: white;
+  }
+  .btn-hit:hover {
+    background: #45a049;
+  }
+  .btn-stand {
+    background: #ff9800;
+    color: white;
+  }
+  .btn-stand:hover {
+    background: #fb8c00;
+  }
+  .btn-start {
+    background: #2196f3;
+    color: white;
+  }
+  .btn-start:hover {
+    background: #0b7dda;
+  }
+  .btn-back {
+    background: #e53e3e;
+    color: white;
+  }
+  .btn-back:hover {
+    background: #c53030;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  
+  .message {
+    background: rgba(255,255,255,0.95);
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px auto;
+    max-width: 500px;
+    text-align: center;
+    font-size: 1.2em;
+    font-weight: bold;
+  }
+  .message.win {
+    color: #22c55e;
+  }
+  .message.lose {
+    color: #ef4444;
+  }
+  .message.tie {
+    color: #f59e0b;
+  }
+  
+  .other-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin: 20px 0;
+  }
+  .other-player {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 10px;
+  }
+  .other-player .name {
+    color: white;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .other-player .status {
+    color: #fbbf24;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>♠️ Xì Dách ♥️</h1>
+  
+  <!-- Waiting Room -->
+  <div id="room" class="screen active">
+    <div class="room-code" id="displayRoomCode">Đang tải...</div>
+    <p style="text-align: center; color: white; margin: 10px 0;">
+      Chia sẻ mã này với bạn bè để họ tham gia!
+    </p>
+    
+    <div class="players-list">
+      <h3>Người chơi trong phòng (2-6 người, host là dealer):</h3>
+      <div id="playersList"></div>
+    </div>
+    
+    <div style="text-align: center; margin: 20px 0;">
+      <button id="startBtn" class="btn-start" onclick="startGame()" style="display:none;">
+        Bắt đầu game
+      </button>
+      <button class="btn-back" onclick="leaveRoom()">Rời phòng</button>
+    </div>
+  </div>
+  
+  <!-- Game Screen -->
+  <div id="game" class="screen">
+    <div class="game-table">
+      <!-- Dealer -->
+      <div class="dealer-area">
+        <div class="area-title">🎰 Dealer</div>
+        <div class="cards-container" id="dealerCards"></div>
+        <div class="score" id="dealerScore">-</div>
+      </div>
+      
+      <!-- Other Players -->
+      <div class="other-players" id="otherPlayers"></div>
+      
+      <!-- Current Player -->
+      <div class="player-area">
+        <div class="area-title">👤 Bạn</div>
+        <div class="cards-container" id="playerCards"></div>
+        <div class="score" id="playerScore">0</div>
+      </div>
+    </div>
+    
+    <div id="message" class="message" style="display:none;"></div>
+    
+    <div class="controls">
+      <button id="hitBtn" class="btn-hit" onclick="hit()">Rút bài (Hit)</button>
+      <button id="standBtn" class="btn-stand" onclick="stand()">Dừng (Stand)</button>
+      <button id="newRoundBtn" class="btn-start" onclick="newRound()" style="display:none;">Ván mới</button>
+      <button class="btn-back" onclick="leaveRoom()">Về trang chủ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const socket = io();
+  const urlParams = new URLSearchParams(window.location.search);
+  const currentRoom = urlParams.get('room');
+  const playerName = urlParams.get('name') || 'Player';
+  
+  let isHost = false;
+  let isDealer = false;
+  let myCards = [];
+  let myScore = 0;
+  let otherPlayers = [];
+  let gameActive = false;
+  let currentTurn = '';
+  let myName = playerName;
+  
+  function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+  
+  // Join room on load
+  if (currentRoom) {
+    joinRoom(currentRoom, playerName);
+  }
+  
+  function joinRoom(code, name) {
+    socket.emit('xidach:join', { roomCode: code, name }, (response) => {
+      if (response.ok) {
+        isHost = response.isHost;
+        document.getElementById('displayRoomCode').textContent = code;
+        updatePlayersList(response.players);
+        
+        if (isHost) {
+          document.getElementById('startBtn').style.display = 'inline-block';
+        }
+      } else {
+        alert(response.error || 'Không thể tham gia phòng');
+        window.location.href = '/';
+      }
+    });
+  }
+  
+  function updatePlayersList(playerList) {
+    const list = document.getElementById('playersList');
+    list.innerHTML = '';
+    
+    playerList.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'player-item';
+      div.innerHTML = `
+        <span>${idx + 1}. ${p.name}</span>
+        ${p.isHost ? '<span style="background:#fbbf24;color:white;padding:4px 8px;border-radius:4px;font-size:12px;">HOST</span>' : ''}
+      `;
+      list.appendChild(div);
+    });
+    
+    if (isHost) {
+      const canStart = playerList.length >= 2 && playerList.length <= 6;
+      document.getElementById('startBtn').disabled = !canStart;
+    }
+  }
+  
+  function startGame() {
+    if (!isHost) return;
+    socket.emit('xidach:start', { roomCode: currentRoom }, (response) => {
+      if (response && !response.ok) {
+        alert(response.error || 'Không thể bắt đầu game');
+      }
+    });
+  }
+  
+  function renderCard(card, isBack = false) {
+    const cardEl = document.createElement('div');
+    if (isBack) {
+      cardEl.className = 'card back';
+      cardEl.textContent = '?';
+    } else {
+      cardEl.className = `card ${(card.suit === '♥' || card.suit === '♦') ? 'red' : 'black'}`;
+      cardEl.innerHTML = `${card.value}<br/>${card.suit}`;
+    }
+    return cardEl;
+  }
+  
+  function renderMyCards() {
+    const container = document.getElementById('playerCards');
+    container.innerHTML = '';
+    myCards.forEach(card => {
+      container.appendChild(renderCard(card));
+    });
+    
+    // Check for natural blackjack display
+    const hasNaturalBlackjack = myCards.length === 2 && myScore === 21;
+    const scoreElement = document.getElementById('playerScore');
+    scoreElement.textContent = myScore;
+    
+    if (hasNaturalBlackjack) {
+      scoreElement.style.color = '#10b981';
+      scoreElement.textContent = `${myScore} 🃏 BLACKJACK!`;
+      container.style.border = '2px solid #10b981';
+      container.style.boxShadow = '0 0 10px #10b981';
+    } else {
+      scoreElement.style.color = '#fbbf24';
+      container.style.border = '';
+      container.style.boxShadow = '';
+    }
+  }
+  
+  function renderOtherPlayers() {
+    const container = document.getElementById('otherPlayers');
+    container.innerHTML = '';
+    
+    otherPlayers.forEach(player => {
+      const playerDiv = document.createElement('div');
+      playerDiv.className = 'other-player';
+      
+      // Highlight current turn
+      const isTheirTurn = player.name === currentTurn;
+      if (isTheirTurn && !player.stood && !player.revealed) {
+        playerDiv.style.border = '2px solid #fbbf24';
+        playerDiv.style.boxShadow = '0 0 10px #fbbf24';
+      }
+      
+      let content = `<div class="name">${player.name} ${player.isDealer ? '(Dealer)' : ''}${isTheirTurn && !player.stood && !player.revealed ? ' 🎯' : ''}</div>`;
+      
+      if (player.revealed) {
+        // Show revealed cards and score
+        const cardsHtml = player.hand.map(card => {
+          const color = (card.suit === '♥' || card.suit === '♦') ? 'red' : 'black';
+          return `<div class="card ${color}" style="width:50px;height:70px;font-size:16px;display:inline-block;margin:2px;">${card.value}<br/>${card.suit}</div>`;
+        }).join('');
+        
+        const resultColor = player.result === 'win' ? '#10b981' : player.result === 'lose' ? '#ef4444' : '#fbbf24';
+        const resultText = player.result === 'win' ? 'Thắng' : player.result === 'lose' ? 'Thua' : 'Hòa';
+        const blackjackText = player.isBlackjack ? ' 🎉 BLACKJACK' : '';
+        
+        content += `
+          <div style="margin-top:10px;">${cardsHtml}</div>
+          <div class="status" style="color:${resultColor};font-size:1.1em;margin-top:5px;">Điểm: ${player.score}${blackjackText} - ${resultText}</div>
+        `;
+      } else {
+        // Show card count and status
+        const statusText = player.stood ? '✓ Đã dừng' : (isTheirTurn ? '🎯 Đang rút...' : '⏳ Đang chờ');
+        const statusColor = player.stood ? '#10b981' : (isTheirTurn ? '#fbbf24' : '#6b7280');
+        content += `
+          <div class="status">${player.cardCount || 0} lá bài</div>
+          <div style="color:${statusColor};font-size:0.9em;margin-top:5px;font-weight:bold;">${statusText}</div>
+        `;
+        
+        // Show reveal button for dealer
+        if (isDealer && gameActive) {
+          const canReveal = myScore >= 15;
+          const buttonStyle = canReveal ? 
+            "margin-top:10px;padding:5px 10px;font-size:0.9em;" : 
+            "margin-top:10px;padding:5px 10px;font-size:0.9em;opacity:0.5;cursor:not-allowed;";
+          const buttonText = canReveal ? "Xem bài" : `Xem bài (cần ≥15)`;
+          content += `<button class="btn" style="${buttonStyle}" ${canReveal ? `onclick="revealPlayer('${player.name}')"` : 'disabled'}>${buttonText}</button>`;
+        }
+      }
+      
+      playerDiv.innerHTML = content;
+      container.appendChild(playerDiv);
+    });
+  }
+  
+  function hit() {
+    socket.emit('xidach:hit', { roomCode: currentRoom });
+  }
+  
+  function stand() {
+    socket.emit('xidach:stand', { roomCode: currentRoom });
+  }
+  
+  function newRound() {
+    if (!isHost) return;
+    socket.emit('xidach:newRound', { roomCode: currentRoom });
+  }
+  
+  function revealPlayer(targetName) {
+    if (!isDealer) return;
+    socket.emit('xidach:reveal', { roomCode: currentRoom, targetName }, (response) => {
+      if (response && !response.ok) {
+        alert(response.error || 'Không thể xem bài');
+      }
+    });
+  }
+  
+  function showMessage(text, type) {
+    const msg = document.getElementById('message');
+    msg.textContent = text;
+    msg.className = `message ${type}`;
+    msg.style.display = 'block';
+  }
+  
+  function hideMessage() {
+    document.getElementById('message').style.display = 'none';
+  }
+  
+  function updateButtonsForTurn() {
+    const isMyTurn = currentTurn === myName;
+    document.getElementById('hitBtn').disabled = !isMyTurn;
+    document.getElementById('standBtn').disabled = !isMyTurn;
+    
+    if (isMyTurn) {
+      showMessage('🎯 Đến lượt bạn!', 'info');
+    } else {
+      showMessage(`⏳ Đang đợi ${currentTurn}...`, 'info');
+    }
+  }
+  
+  function updateTurnMessage() {
+    if (currentTurn === myName) {
+      if (myScore >= 15) {
+        showMessage('🎰 Đến lượt bạn! Có thể rút thêm hoặc xem bài (>=15 điểm)', 'info');
+      } else {
+        showMessage('🎰 Đến lượt bạn! Cần ít nhất 15 điểm để xem bài', 'info');
+      }
+      document.getElementById('hitBtn').disabled = false;
+      document.getElementById('standBtn').disabled = false;
+    } else {
+      showMessage(`⏳ Đang đợi ${currentTurn}...`, 'info');
+      document.getElementById('hitBtn').disabled = true;
+      document.getElementById('standBtn').disabled = true;
+    }
+  }
+  
+  function leaveRoom() {
+    window.location.href = '/';
+  }
+  
+  // Socket events
+  socket.on('xidach:playerJoined', (data) => {
+    updatePlayersList(data.players);
+  });
+  
+  socket.on('xidach:gameStarted', (data) => {
+    myCards = data.hand;
+    myScore = data.score;
+    isDealer = data.isDealer;
+    otherPlayers = data.otherPlayers.map(p => ({ ...p, revealed: false, stood: false }));
+    gameActive = true;
+    currentTurn = data.currentTurn;
+    
+    renderMyCards();
+    renderOtherPlayers();
+    hideMessage();
+    
+    // Update title based on role
+    const titleEl = document.querySelector('.area-title');
+    if (isDealer) {
+      titleEl.textContent = '🎰 Bạn (Dealer)';
+      updateTurnMessage();
+    } else {
+      titleEl.textContent = '👤 Bạn';
+      updateButtonsForTurn();
+    }
+    
+    // Hide dealer area, show other players
+    document.querySelector('.dealer-area').style.display = 'none';
+    document.getElementById('newRoundBtn').style.display = 'none';
+    
+    showScreen('game');
+  });
+  
+  socket.on('xidach:cardDrawn', (data) => {
+    myCards = data.hand;
+    myScore = data.score;
+    
+    // Store draw count info
+    const drawCount = data.drawCount || 0;
+    const maxDraws = data.maxDraws || 5;
+    const canDraw = data.canDraw !== false;
+    
+    renderMyCards();
+    
+    // Update message for dealer based on score
+    if (isDealer && currentTurn === myName) {
+      if (myScore >= 15) {
+        showMessage('🎰 Đến lượt bạn! Có thể rút thêm hoặc xem bài (>=15 điểm)', 'info');
+      } else {
+        showMessage('🎰 Đến lượt bạn! Cần ít nhất 15 điểm để xem bài', 'info');
+      }
+    } else if (!isDealer) {
+      // Show draw count for non-dealer players
+      const remaining = maxDraws - drawCount;
+      if (remaining > 0) {
+        showMessage(`🎯 Bạn có thể rút thêm ${remaining} lần`, 'info');
+      } else {
+        showMessage('⚠️ Bạn đã rút tối đa, tự động dừng', 'warning');
+      }
+    }
+    
+    renderOtherPlayers(); // Update reveal buttons
+    updateButtonsForTurn(); // Update button states
+  });
+  
+  socket.on('xidach:playerAction', (data) => {
+    // Update other players' card count and stood status
+    const player = otherPlayers.find(p => p.name === data.playerName);
+    if (player) {
+      if (data.action === 'hit') {
+        player.cardCount = data.cardCount;
+        player.drawCount = data.drawCount || 0;
+      } else if (data.action === 'stand') {
+        player.stood = true;
+      }
+      if (data.stood !== undefined) {
+        player.stood = data.stood;
+      }
+      renderOtherPlayers();
+    }
+  });
+  
+  socket.on('xidach:drawLimitReached', (data) => {
+    showMessage(data.message || 'Bạn đã rút tối đa 5 lần', 'warning');
+  });
+  
+  socket.on('xidach:revealed', (data) => {
+    const resultText = data.result === 'win' ? 'Thua' : data.result === 'lose' ? 'Thắng' : 'Hòa';
+    const blackjackText = data.isBlackjack ? ' [BLACKJACK]' : '';
+    showMessage(`${data.playerName}: ${data.score} điểm${blackjackText} - ${resultText}`, data.result === 'win' ? 'lose' : data.result === 'lose' ? 'win' : 'tie');
+    
+    // Update UI to show revealed hand
+    const player = otherPlayers.find(p => p.name === data.playerName);
+    if (player) {
+      player.revealed = true;
+      player.hand = data.hand;
+      player.score = data.score;
+      player.result = data.result;
+      player.isBlackjack = data.isBlackjack || false;
+      renderOtherPlayers();
+    }
+    
+    // Check if all clients are revealed - show new round button
+    if (isDealer) {
+      const clients = otherPlayers.filter(p => !p.isDealer);
+      if (clients.every(p => p.revealed)) {
+        document.getElementById('newRoundBtn').style.display = 'inline-block';
+      }
+    }
+  });
+  
+  socket.on('xidach:turnChanged', (data) => {
+    currentTurn = data.currentTurn;
+    if (isDealer) {
+      updateTurnMessage();
+    } else {
+      updateButtonsForTurn();
+    }
+    renderOtherPlayers();
+  });
+  
+  socket.on('xidach:notYourTurn', (data) => {
+    showMessage(data.message, 'error');
+  });
+  
+  socket.on('xidach:showAllHands', (data) => {
+    // Display all players' hands
+    const otherPlayersDiv = document.getElementById('otherPlayers');
+    otherPlayersDiv.innerHTML = '';
+    
+    data.players.forEach(player => {
+      if (player.name === playerName) return; // Skip self
+      
+      const playerDiv = document.createElement('div');
+      playerDiv.className = 'other-player';
+      
+      const cardsHtml = player.hand.map(card => {
+        const color = (card.suit === '♥' || card.suit === '♦') ? 'red' : 'black';
+        return `<div class="card ${color}" style="width:60px;height:84px;font-size:18px;display:inline-block;margin:2px;">${card.value}<br/>${card.suit}</div>`;
+      }).join('');
+      
+      playerDiv.innerHTML = `
+        <div class="name">${player.name} ${player.isDealer ? '(Dealer)' : ''}</div>
+        <div style="margin-top:10px;">${cardsHtml}</div>
+        <div class="status" style="color:#fbbf24;font-size:1.2em;margin-top:5px;">Điểm: ${player.score}</div>
+      `;
+      otherPlayersDiv.appendChild(playerDiv);
+    });
+  });
+  
+  socket.on('xidach:newRound', () => {
+    hideMessage();
+  });
+</script>
+</body>
+</html>
